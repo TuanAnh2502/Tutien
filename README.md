@@ -90,7 +90,3 @@ src/
 ```
 
 ```
-
-Bạn chỉ cần tạo file `README.md` ở thư mục gốc của repo `TuanAnh2502/Tutien`, dán nội dung này vào và commit lên GitHub là xong. Nếu bạn muốn thêm ảnh chụp màn hình (screenshot) hoặc chỉnh lại tên phím/tính năng nào cho khớp 100% với bản mới nhất của bạn thì cứ báo mình nhé!
-
-```
