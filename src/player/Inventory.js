@@ -9,7 +9,13 @@ export const ITEM_DEFS = {
     name: 'Linh Thạch',
     color: '#4fc3f7',
     category: 'material',
-    desc: 'Đá kết tinh linh khí thiên địa.',
+    desc: 'Đá kết tinh linh khí thiên địa, dùng cho đột phá cảnh giới sơ/trung.',
+  },
+  linh_thach_cao: {
+    name: 'Cực Phẩm Linh Thạch',
+    color: '#29b6f6',
+    category: 'material',
+    desc: 'Linh thạch tinh thuần bậc cao, nguyên liệu đột phá đại cảnh giới.',
   },
   linh_thao: {
     name: 'Linh Thảo',
@@ -31,6 +37,12 @@ export const ITEM_DEFS = {
     useLabel: 'Hấp thụ (+45 Tu Vi)',
     desc: 'Nội đan yêu thú, hấp thụ giúp tăng nhanh điểm Tu Vi.',
   },
+  yeu_dan_cao: {
+    name: 'Yêu Đan Cao Cấp',
+    color: '#ff5722',
+    category: 'material',
+    desc: 'Yêu đan cô đặc linh lực mạnh mẽ, dùng đột phá cảnh giới cao.',
+  },
   tu_khi_dan: {
     name: 'Tụ Khí Đan',
     color: '#ce93d8',
@@ -43,7 +55,14 @@ export const ITEM_DEFS = {
     color: '#81c784',
     category: 'consumable',
     useLabel: 'Dùng (+60 HP)',
-    desc: 'Đan dược trị thương mạnh mẽ, hồi phục nhanh Sinh Mệnh.',
+    desc: 'Đan dược trị thương, hồi phục Sinh Mệnh & hỗ trợ trị thương đột phá.',
+  },
+  hoi_xuan_dan_cao: {
+    name: 'Cửu Chuyển Hồi Xuân Đan',
+    color: '#4caf50',
+    category: 'consumable',
+    useLabel: 'Dùng (+140 HP)',
+    desc: 'Thần đan chữa thương hiếm có khi đột phá đại cảnh giới thất bại.',
   },
   thanh_phong_kiem: {
     name: 'Thanh Phong Phi Kiếm',
@@ -77,11 +96,14 @@ export class Inventory {
     this.items = {
       linh_moc: 0,
       linh_thach: 0,
+      linh_thach_cao: 0,
       linh_thao: 0,
       thit_linh_thu: 0,
       yeu_dan: 0,
+      yeu_dan_cao: 0,
       tu_khi_dan: 0,
       hoi_xuan_dan: 0,
+      hoi_xuan_dan_cao: 0,
       thanh_phong_kiem: 0,
       huyen_thiet_kiem: 0,
       xich_diem_bao: 0,

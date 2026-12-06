@@ -19,8 +19,6 @@ export const config = {
   camera: {
     distance: 6.8,
     lookHeight: 1.35,
-    minPitch: 0.12,
-    maxPitch: 1.15,
     sensitivity: 0.0022,
     minHeight: 0.45,
   },

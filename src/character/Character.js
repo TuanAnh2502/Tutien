@@ -53,7 +53,16 @@ export class Character {
     this.group.rotation.y = this.facing
     this._wish = new THREE.Vector3()
 
+    this.mountSword = built.mountSword
+    this.mountSwordMat = built.mountSwordMat
+    this.isFlying = false
+    this.flySpeed = config.player?.flySpeed ?? 16.5
+    this._flyMoveDir = new THREE.Vector3()
+
     this.applyOutfit('thanh_sam')
+
+    this.dashTimer = 0
+    this.dashDir = new THREE.Vector3()
   }
 
   _buildCharacter() {
@@ -207,6 +216,30 @@ export class Character {
       roughness: 0.2,
       metalness: 0.4,
     })
+    const mountSword = new THREE.Group()
+    const mountSwordMat = new THREE.MeshStandardMaterial({
+      color: 0x4dd0e1,
+      emissive: 0x00bcd4,
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+      metalness: 0.5,
+    })
+    const mountBlade = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 2.35), mountSwordMat)
+    mountBlade.castShadow = true
+    mountSword.add(mountBlade)
+
+    const mountGuard = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.14), trim)
+    mountGuard.position.set(0, 0.02, -0.78)
+    mountSword.add(mountGuard)
+
+    const mountHilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 10), under)
+    mountHilt.rotation.x = Math.PI / 2
+    mountHilt.position.set(0, 0.02, -1.04)
+    mountSword.add(mountHilt)
+
+    mountSword.position.set(0, 0.04, 0.15)
+    mountSword.visible = false
+    group.add(mountSword)
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 1.25), swordMat)
     blade.rotation.x = -Math.PI * 0.22
     swordGroup.add(blade)
@@ -267,6 +300,8 @@ export class Character {
       slashMesh,
       auraRing,
       breakthroughPillar,
+      mountSword,
+      mountSwordMat,
     }
   }
 
@@ -291,7 +326,28 @@ export class Character {
     this.swordMat.color.setHex(hex)
     this.swordMat.emissive.setHex(hex)
   }
-
+  setFlying(active, swordColor=null){
+    this.isFlying=Boolean(active)
+    this.mountSword.visible=this.isFlying
+    if (swordColor !== null) {
+      this.mountSwordMat.color.setHex(swordColor)
+      this.mountSwordMat.emissive.setHex(swordColor)
+    }
+  
+    if (this.isFlying) {
+      this.dashTimer = 0
+      this.velocityY = 0
+      this.grounded = false
+      const minFlyY = getTerrainHeight(this.group.position.x, this.group.position.z) + 0.35
+      this.group.position.y = Math.max(this.group.position.y + 1.1, minFlyY + 1.1)
+    } else {
+      this.bodyRoot.rotation.set(0, 0, 0)
+      const groundY = getTerrainHeight(this.group.position.x, this.group.position.z)
+      if (this.group.position.y < groundY) {
+        this.group.position.y = groundY
+      }
+    }
+  }
   triggerSlashEffect() {
     this.slashTimer = 0.2
     this.slashMesh.material.opacity = 0.85
@@ -303,12 +359,35 @@ export class Character {
     this.breakthroughPillar.material.opacity = 0.75
   }
 
+  triggerDash(dirVector) {
+    if (this.dashTimer > 0) return false
+    if (dirVector.lengthSq() > 0.001) {
+      this.dashDir.copy(dirVector).normalize()
+    } else {
+      this.dashDir.set(Math.sin(this.facing), 0, Math.cos(this.facing)).normalize()
+    }
+    this.dashTimer = 0.22
+    this.velocityY = Math.max(this.velocityY, 2.5)
+    this.grounded = false
+    return true
+  }
+
   update(dt, input, cameraRig, isMeditating = false) {
     if (this.slashTimer > 0) {
       this.slashTimer -= dt
       this.slashMesh.material.opacity = Math.max(0, (this.slashTimer / 0.2) * 0.85)
     }
-
+    if (this.dashTimer > 0) {
+      this.dashTimer -= dt
+      this.group.position.addScaledVector(this.dashDir, dt * 10.0)
+      this.group.position.y = Math.max(
+        this.group.position.y,
+        getTerrainHeight(this.group.position.x, this.group.position.z),
+      )
+      this.bodyRoot.rotation.x = 0.24
+    } else {
+      this.bodyRoot.rotation.x = THREE.MathUtils.lerp(this.bodyRoot.rotation.x, 0, dt * 10)
+    }
     if (this.breakthroughTimer > 0) {
       this.breakthroughTimer -= dt
       const t = Math.max(0, this.breakthroughTimer / 1.15)
@@ -329,16 +408,72 @@ export class Character {
     if (this.backHalo.visible) {
       this.backHalo.rotation.z += dt * 0.75
     }
-
-    const groundY = getTerrainHeight(this.group.position.x, this.group.position.z)
-    const inWater = groundY < config.world.waterLevel - 0.15
-    const speedMultiplier = inWater ? 0.68 : 1.0
-
+    
     const { strafe, forward } = input.move
     this._wish
       .set(0, 0, 0)
       .addScaledVector(cameraRig.forward, forward)
       .addScaledVector(cameraRig.right, strafe)
+
+    const hasHorizInput = this._wish.lengthSq() > 0.001
+    if (this._wish.lengthSq() > 1) this._wish.normalize()
+
+    // Ngự kiếm phi hành: không rơi trọng lực, bay theo WASD + hướng ngắm chuột
+    if (this.isFlying) {
+      input.consumeJump()
+      this.velocityY = 0
+      this.grounded = false
+      this.mountSword.visible = true
+      this.auraRing.material.opacity = THREE.MathUtils.lerp(this.auraRing.material.opacity, 0, dt * 10)
+      this.bodyRoot.position.y = THREE.MathUtils.lerp(this.bodyRoot.position.y, 0.14, dt * 10)
+
+      if (hasHorizInput) {
+        this._flyMoveDir.copy(this._wish).multiplyScalar(this.flySpeed)
+        this.group.position.x += this._flyMoveDir.x * dt
+        this.group.position.z += this._flyMoveDir.z * dt
+
+        const targetFacing = Math.atan2(this._wish.x, this._wish.z)
+        let delta = targetFacing - this.facing
+        delta = Math.atan2(Math.sin(delta), Math.cos(delta))
+        this.facing += delta * Math.min(1, config.player.turnRate * 1.15 * dt)
+        this.group.rotation.y = this.facing
+      }
+
+      const lookPitchY = cameraRig.lookDir?.y ?? 0
+      if (Math.abs(forward) > 0.001 && Math.abs(lookPitchY) > 0.02) {
+        this.group.position.y += lookPitchY * forward * this.flySpeed * dt
+      }
+
+      const groundY = getTerrainHeight(this.group.position.x, this.group.position.z)
+      const minFlyY = groundY + 0.35
+      const maxFlyY = groundY + 75
+      if (this.group.position.y < minFlyY) {
+        this.group.position.y = minFlyY
+      } else if (this.group.position.y > maxFlyY) {
+        this.group.position.y = maxFlyY
+      }
+
+      this.bodyRoot.rotation.x = THREE.MathUtils.lerp(
+        this.bodyRoot.rotation.x,
+        hasHorizInput ? 0.22 : 0.04,
+        dt * 10,
+      )
+      this.leftLeg.rotation.x = THREE.MathUtils.lerp(this.leftLeg.rotation.x, -0.06, dt * 10)
+      this.rightLeg.rotation.x = THREE.MathUtils.lerp(this.rightLeg.rotation.x, 0.08, dt * 10)
+      this.leftArm.rotation.x = THREE.MathUtils.lerp(this.leftArm.rotation.x, -0.25, dt * 10)
+      if (this.slashTimer <= 0) {
+        this.rightArm.rotation.x = THREE.MathUtils.lerp(this.rightArm.rotation.x, -0.25, dt * 10)
+      }
+      this.coatTailBack.rotation.x = -0.52 - (hasHorizInput ? 0.16 : 0)
+      this.coatTailFront.rotation.x = -0.24
+      this.mountSword.position.y = 0.04 + Math.sin(performance.now() * 0.008) * 0.05
+      return
+    }
+    this.mountSword.visible = false
+
+    const groundY = getTerrainHeight(this.group.position.x, this.group.position.z)
+    const inWater = groundY < config.world.waterLevel - 0.15
+    const speedMultiplier = inWater ? 0.68 : 1.0
 
     const isMoving = this._wish.lengthSq() > 0.001
     if (this._wish.lengthSq() > 1) this._wish.normalize()

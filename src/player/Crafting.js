@@ -26,6 +26,42 @@ export const RECIPES = [
     ],
   },
   {
+    id: 'craft_hoi_xuan_dan_cao',
+    outputId: 'hoi_xuan_dan_cao',
+    outputQty: 1,
+    tab: 'alchemy',
+    title: 'Luyện Cửu Chuyển Hồi Xuân Đan',
+    desc: 'Thần đan chữa thương hiếm có, hồi 140 HP và trị thương đột phá.',
+    costs: [
+      { itemId: 'hoi_xuan_dan', qty: 2 },
+      { itemId: 'linh_thao', qty: 3 },
+    ],
+  },
+  {
+    id: 'craft_linh_thach_cao',
+    outputId: 'linh_thach_cao',
+    outputQty: 1,
+    tab: 'forge',
+    title: 'Cô Đọng Cực Phẩm Linh Thạch',
+    desc: 'Luyện hóa nhiều Linh Thạch thành Cực Phẩm Linh Thạch để đột phá.',
+    costs: [
+      { itemId: 'linh_thach', qty: 4 },
+      { itemId: 'linh_thao', qty: 1 },
+    ],
+  },
+  {
+    id: 'craft_yeu_dan_cao',
+    outputId: 'yeu_dan_cao',
+    outputQty: 1,
+    tab: 'alchemy',
+    title: 'Ngưng Luyện Yêu Đan Cao Cấp',
+    desc: 'Cô đặc Yêu Đan Sơ Cấp và Linh Thạch làm nguyên liệu đột phá đại cảnh giới.',
+    costs: [
+      { itemId: 'yeu_dan', qty: 3 },
+      { itemId: 'linh_thach', qty: 2 },
+    ],
+  },
+  {
     id: 'craft_thanh_phong_kiem',
     outputId: 'thanh_phong_kiem',
     outputQty: 1,

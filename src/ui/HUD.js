@@ -2,7 +2,7 @@ import { ITEM_DEFS } from '../player/Inventory.js'
 import { RECIPES } from '../player/Crafting.js'
 
 export class HUD {
-  constructor(inventory, craftingSystem, handlers) {
+  constructor(inventory, craftingSystem, handlers = {}) {
     this.inventory = inventory
     this.craftingSystem = craftingSystem
     this.onUseItem = handlers.onUseItem
@@ -10,6 +10,8 @@ export class HUD {
     this.onEquipOutfit = handlers.onEquipOutfit
     this.onCraft = handlers.onCraft
     this.onBreakthrough = handlers.onBreakthrough
+    this.onAllocateStat = handlers.onAllocateStat
+    this.onHealInjury = handlers.onHealInjury
     this.onSave = handlers.onSave
     this.onResetSave = handlers.onResetSave
 
@@ -38,12 +40,18 @@ export class HUD {
         user-select: none;
         z-index: 20;
       }
-      .th-cult-box {
+      .th-left-stack {
         position: absolute;
         top: 16px;
         left: 16px;
-        width: 254px;
-        background: rgba(16, 22, 32, 0.84);
+        width: 266px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .th-cult-box,
+      .th-quest-box {
+        background: rgba(16, 22, 32, 0.85);
         border: 1px solid rgba(212, 175, 55, 0.55);
         border-radius: 10px;
         padding: 10px 13px;
@@ -53,10 +61,11 @@ export class HUD {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 6px;
         margin-bottom: 4px;
       }
       .th-realm-name {
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 700;
         color: #ffd54f;
       }
@@ -66,15 +75,29 @@ export class HUD {
         margin-bottom: 6px;
       }
       .th-med-badge {
-        font-size: 11px;
+        font-size: 10.5px;
         padding: 2px 6px;
         border-radius: 999px;
         background: rgba(77, 208, 225, 0.22);
         color: #80deea;
         border: 1px solid rgba(77, 208, 225, 0.5);
         display: none;
+        flex-shrink: 0;
       }
       .th-med-badge.active {
+        display: inline-block;
+      }
+      .th-inj-badge {
+        font-size: 10.5px;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(239, 83, 80, 0.24);
+        color: #ff8a80;
+        border: 1px solid rgba(239, 83, 80, 0.6);
+        display: none;
+        flex-shrink: 0;
+      }
+      .th-inj-badge.active {
         display: inline-block;
       }
       .th-stat-line {
@@ -114,8 +137,69 @@ export class HUD {
         background: linear-gradient(90deg, #8e24aa, #f48fb1);
         transition: width 0.12s ease;
       }
+      .th-attr-panel {
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.16);
+        font-size: 11.5px;
+      }
+      .th-attr-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #cfd8dc;
+        margin-bottom: 5px;
+      }
+      .th-attr-pts {
+        color: #ffd54f;
+        font-weight: 700;
+      }
+      .th-attr-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .th-attr-btn {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 7px;
+        border-radius: 5px;
+        border: 1px solid rgba(128, 222, 234, 0.45);
+        background: rgba(38, 50, 68, 0.78);
+        color: #e0f7fa;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      .th-attr-btn:hover:not(:disabled) {
+        background: rgba(77, 208, 225, 0.25);
+        border-color: #4dd0e1;
+      }
+      .th-attr-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .th-heal-btn {
+        margin-top: 8px;
+        width: 100%;
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid #ff8a80;
+        background: linear-gradient(90deg, #c62828, #e53935);
+        color: #fff;
+        font-weight: 700;
+        font-size: 11.5px;
+        cursor: pointer;
+        pointer-events: auto;
+        display: none;
+      }
+      .th-heal-btn.visible {
+        display: block;
+      }
       .th-bt-btn {
-        margin-top: 9px;
+        margin-top: 8px;
         width: 100%;
         padding: 6px 10px;
         border-radius: 6px;
@@ -135,6 +219,39 @@ export class HUD {
       @keyframes thPulse {
         0%, 100% { transform: scale(1); }
         50% { transform: scale(1.03); }
+      }
+      .th-quest-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #ffe082;
+        margin-bottom: 6px;
+      }
+      .th-quest-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px;
+      }
+      .th-quest-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        color: #cfd8dc;
+      }
+      .th-quest-item.done {
+        color: #80cbc4;
+        text-decoration: line-through;
+        opacity: 0.85;
+      }
+      .th-quest-footer {
+        margin-top: 6px;
+        padding-top: 5px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 11px;
+        color: #80deea;
       }
       .th-top-right {
         position: absolute;
@@ -368,6 +485,20 @@ export class HUD {
         padding: 6px 10px;
         border-radius: 6px;
       }
+      .th-req-box {
+        margin-top: 7px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(255, 213, 79, 0.08);
+        border: 1px solid rgba(255, 213, 79, 0.35);
+        font-size: 11px;
+        line-height: 1.45;
+        color: #ffe082;
+        display: none;
+      }
+      .th-req-box.visible {
+        display: block;
+      }
     `
     document.head.appendChild(style)
   }
@@ -376,30 +507,68 @@ export class HUD {
     this.root = document.createElement('div')
     this.root.className = 'th-hud'
 
+    this.leftStack = document.createElement('div')
+    this.leftStack.className = 'th-left-stack'
+
     this.cultBox = document.createElement('div')
     this.cultBox.className = 'th-cult-box'
     this.cultBox.innerHTML = `
       <div class="th-realm-row">
-        <span class="th-realm-name" id="th-realm-name">Luyện Khí - Tầng 1</span>
+        <span class="th-realm-name" id="th-realm-name">Phàm Nhân (Lv 0)</span>
+        <span class="th-inj-badge" id="th-inj-badge">Trọng Thương</span>
         <span class="th-med-badge" id="th-med-badge">Đang Đả Tọa</span>
       </div>
       <div class="th-env-tag" id="th-env-tag">Ban Ngày • Linh khí thường</div>
+
       <div class="th-stat-line"><span>Sinh Mệnh</span><strong id="th-hp-text">100 / 100</strong></div>
       <div class="th-bar-track"><div class="th-hp-fill" id="th-hp-fill"></div></div>
 
-      <div class="th-stat-line"><span>Linh Lực</span><strong id="th-qi-text">100 / 100</strong></div>
+      <div class="th-stat-line"><span>Linh Lực</span><strong id="th-qi-text">80 / 80</strong></div>
       <div class="th-bar-track"><div class="th-qi-fill" id="th-qi-fill"></div></div>
 
       <div class="th-stat-line"><span>Thể Lực</span><strong id="th-stam-text">100 / 100</strong></div>
       <div class="th-bar-track"><div class="th-stam-fill" id="th-stam-fill"></div></div>
 
-      <div class="th-stat-line"><span>Tu Vi</span><strong id="th-exp-text">0 / 100</strong></div>
+      <div class="th-stat-line"><span>Tu Vi</span><strong id="th-exp-text">0 / 0</strong></div>
       <div class="th-bar-track"><div class="th-exp-fill" id="th-exp-fill"></div></div>
 
+      <div class="th-attr-panel">
+        <div class="th-attr-header">
+          <span>Thuộc tính tự do</span>
+          <span class="th-attr-pts" id="th-stat-points">0 điểm</span>
+        </div>
+        <div class="th-attr-grid">
+          <button class="th-attr-btn" id="th-add-phy" type="button">
+            <span>Thể Chất: <strong id="th-phy-val">0</strong></span>
+            <span>+1</span>
+          </button>
+          <button class="th-attr-btn" id="th-add-spi" type="button">
+            <span>Tinh Thần: <strong id="th-spi-val">0</strong></span>
+            <span>+1</span>
+          </button>
+        </div>
+      </div>
+      <div class="th-req-box" id="th-req-box"></div>
+      <button class="th-heal-btn" id="th-heal-btn" type="button">CHỮA THƯƠNG HỒI PHỤC</button>
       <button class="th-bt-btn" id="th-bt-btn" type="button">ĐỘT PHÁ CẢNH GIỚI [B]</button>
     `
+    this.reqBoxEl = this.cultBox.querySelector('#th-req-box')
+
+    this.questBox = document.createElement('div')
+    this.questBox.className = 'th-quest-box'
+    this.questBox.innerHTML = `
+      <div class="th-quest-header">
+        <span>Nhiệm Vụ Nhập Môn</span>
+        <span id="th-quest-progress">0 / 5</span>
+      </div>
+      <div class="th-quest-list" id="th-quest-list"></div>
+      <div class="th-quest-footer" id="th-quest-footer">Hoàn thành đủ 5 nhiệm vụ để nhận Bí Kíp Luyện Khí.</div>
+    `
+
+    this.leftStack.append(this.cultBox, this.questBox)
 
     this.realmNameEl = this.cultBox.querySelector('#th-realm-name')
+    this.injBadgeEl = this.cultBox.querySelector('#th-inj-badge')
     this.medBadgeEl = this.cultBox.querySelector('#th-med-badge')
     this.envTagEl = this.cultBox.querySelector('#th-env-tag')
     this.hpTextEl = this.cultBox.querySelector('#th-hp-text')
@@ -410,8 +579,27 @@ export class HUD {
     this.stamFillEl = this.cultBox.querySelector('#th-stam-fill')
     this.expTextEl = this.cultBox.querySelector('#th-exp-text')
     this.expFillEl = this.cultBox.querySelector('#th-exp-fill')
+    this.statPointsEl = this.cultBox.querySelector('#th-stat-points')
+    this.phyValEl = this.cultBox.querySelector('#th-phy-val')
+    this.spiValEl = this.cultBox.querySelector('#th-spi-val')
+    this.addPhyBtn = this.cultBox.querySelector('#th-add-phy')
+    this.addSpiBtn = this.cultBox.querySelector('#th-add-spi')
+    this.healBtnEl = this.cultBox.querySelector('#th-heal-btn')
     this.btBtnEl = this.cultBox.querySelector('#th-bt-btn')
 
+    this.questProgressEl = this.questBox.querySelector('#th-quest-progress')
+    this.questListEl = this.questBox.querySelector('#th-quest-list')
+    this.questFooterEl = this.questBox.querySelector('#th-quest-footer')
+
+    this.addPhyBtn.addEventListener('click', () => {
+      if (this.onAllocateStat) this.onAllocateStat('physique')
+    })
+    this.addSpiBtn.addEventListener('click', () => {
+      if (this.onAllocateStat) this.onAllocateStat('spirit')
+    })
+    this.healBtnEl.addEventListener('click', () => {
+      if (this.onHealInjury) this.onHealInjury()
+    })
     this.btBtnEl.addEventListener('click', () => {
       if (this.onBreakthrough) this.onBreakthrough()
     })
@@ -499,10 +687,10 @@ export class HUD {
     const tip = document.createElement('div')
     tip.className = 'th-controls-tip'
     tip.textContent =
-      'WASD: Di chuyển | Space: Nhảy | C (giữ): Đả tọa | B: Đột phá | E: Thu thập | F: Chém / Phi kiếm | I: Túi đồ | H: Luyện đan & Rèn'
+      'WASD: Di chuyển | Space: Nhảy | G: Ngự kiếm | Shift: Lướt gió | C (giữ): Đả tọa | B: Đột phá | E: Thu thập | F: Tấn công | I: Túi đồ | H: Luyện đan & Rèn'
 
     this.root.append(
-      this.cultBox,
+      this.leftStack,
       this.topRight,
       this.bossBar,
       this.promptEl,
@@ -530,31 +718,95 @@ export class HUD {
   }
 
   updateCultivation(snap) {
-    this.realmNameEl.textContent = snap.realmName
-    this.medBadgeEl.classList.toggle('active', snap.isMeditating)
+    this.realmNameEl.textContent = snap.realmTitle || snap.realmName || 'Phàm Nhân'
+    this.injBadgeEl.classList.toggle('active', Boolean(snap.injured))
+    this.medBadgeEl.classList.toggle('active', Boolean(snap.isMeditating))
 
     const hp = Math.round(snap.hp)
     this.hpTextEl.textContent = `${hp} / ${snap.maxHp}`
-    this.hpFillEl.style.width = `${Math.max(0, Math.min(100, (hp / snap.maxHp) * 100))}%`
+    this.hpFillEl.style.width = `${Math.max(0, Math.min(100, (hp / Math.max(1, snap.maxHp)) * 100))}%`
 
     const qi = Math.round(snap.qi)
     this.qiTextEl.textContent = `${qi} / ${snap.maxQi}`
-    this.qiFillEl.style.width = `${Math.max(0, Math.min(100, (qi / snap.maxQi) * 100))}%`
+    this.qiFillEl.style.width = `${Math.max(0, Math.min(100, (qi / Math.max(1, snap.maxQi)) * 100))}%`
 
     const stam = Math.round(snap.stamina)
     this.stamTextEl.textContent = `${stam} / ${snap.maxStamina}`
-    this.stamFillEl.style.width = `${Math.max(0, Math.min(100, (stam / snap.maxStamina) * 100))}%`
+    this.stamFillEl.style.width = `${Math.max(0, Math.min(100, (stam / Math.max(1, snap.maxStamina)) * 100))}%`
 
-    if (snap.isMaxRealm) {
+    const maxExp = snap.maxExp ?? snap.needExp ?? 0
+    if (!snap.hasQiManual) {
+      this.expTextEl.textContent = 'Chưa có Bí Kíp'
+      this.expFillEl.style.width = '0%'
+    } else if (snap.isMaxRealm) {
       this.expTextEl.textContent = 'Đỉnh Phong'
       this.expFillEl.style.width = '100%'
     } else {
       const exp = Math.floor(snap.exp)
-      this.expTextEl.textContent = `${exp} / ${snap.needExp}`
-      this.expFillEl.style.width = `${Math.max(0, Math.min(100, (exp / snap.needExp) * 100))}%`
+      this.expTextEl.textContent = `${exp} / ${maxExp}`
+      this.expFillEl.style.width = `${Math.max(0, Math.min(100, maxExp > 0 ? (exp / maxExp) * 100 : 0))}%`
     }
 
-    this.btBtnEl.classList.toggle('ready', snap.canBreakthrough)
+    const pts = snap.statPoints ?? 0
+    this.phyValEl.textContent = String(snap.physique ?? 0)
+    this.spiValEl.textContent = String(snap.spirit ?? 0)
+    this.statPointsEl.textContent = `${pts} điểm`
+    this.addPhyBtn.disabled = pts <= 0
+    this.addSpiBtn.disabled = pts <= 0
+
+    this.healBtnEl.classList.toggle('visible', Boolean(snap.injured))
+    this.btBtnEl.classList.toggle('ready', Boolean(snap.canBreakthrough) && !snap.injured)
+
+    // Hiển thị tài nguyên đột phá / chữa thương khi đủ điều kiện
+    const req = snap.breakthroughRequirements
+    if (this.reqBoxEl && req && (snap.canBreakthrough || snap.injured)) {
+      const renderItems = (list) =>
+        (list || [])
+          .map((item) => {
+            const name = ITEM_DEFS[item.itemId]?.name || item.itemId
+            const have = this.inventory.getCount(item.itemId)
+            const color = have >= item.quantity ? '#a5d6a7' : '#ef9a9a'
+            return `<span style="color:${color}">${name}: ${have}/${item.quantity}</span>`
+          })
+          .join(' • ')
+
+      const lines = []
+      if (snap.canBreakthrough && !snap.injured) {
+        const pct = Math.round((snap.breakthroughChance || 0) * 100)
+        lines.push(`Tỷ lệ đột phá: <strong>${pct}%</strong>`)
+        lines.push(`Cần: ${renderItems(req.materials)}`)
+      }
+      if (snap.injured) {
+        lines.push(`Chữa thương: ${renderItems(req.healingMaterials)}`)
+      }
+
+      this.reqBoxEl.innerHTML = lines.join('<br>')
+      this.reqBoxEl.classList.add('visible')
+    } else if (this.reqBoxEl) {
+      this.reqBoxEl.innerHTML = ''
+      this.reqBoxEl.classList.remove('visible')
+    }
+  }
+
+  updateStarterQuests(qSnap) {
+    if (!qSnap) return
+    this.questProgressEl.textContent = `${qSnap.completedCount} / ${qSnap.totalCount}`
+    this.questListEl.innerHTML = (qSnap.quests || [])
+      .map(
+        (q) => `
+        <div class="th-quest-item ${q.done ? 'done' : ''}">
+          <span>${q.title}</span>
+          <span>${Math.min(q.current, q.target)}/${q.target}</span>
+        </div>
+      `,
+      )
+      .join('')
+
+    if (qSnap.completedAll) {
+      this.questFooterEl.textContent = 'Đã nhận Bí Kíp Luyện Khí — có thể tu luyện tích lũy Tu Vi!'
+    } else {
+      this.questFooterEl.textContent = 'Hoàn thành đủ 5 nhiệm vụ để nhận Bí Kíp Luyện Khí.'
+    }
   }
 
   _renderItems(items, equippedId, equippedOutfitId) {

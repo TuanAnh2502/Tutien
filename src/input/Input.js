@@ -13,10 +13,16 @@ export class Input {
     this.attackQueued = false
     this.breakthroughQueued = false
     this.locked = false
+    this.dashPressed = false
+    this.flyTogglePressed = false
 
     this._onKeyDown = (event) => {
       if (event.repeat) return
       this.keys.add(event.code)
+      if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+        if (!event.repeat) this.dashPressed = true
+      }
+      if (event.code === 'KeyG' && !event.repeat)this.flyTogglePressed = true
       if (event.code === 'Space') this.jumpQueued = true
       if (event.code === 'KeyE') this.interactQueued = true
       if (event.code === 'KeyI') this.bagToggleQueued = true
@@ -76,6 +82,16 @@ export class Input {
 
   get meditateHeld() {
     return this.keys.has('KeyC')
+  }
+  consumeFlyToggle() {
+    const pressed = this.flyTogglePressed
+    this.flyTogglePressed = false
+    return pressed
+  }
+  consumeDash() {
+    const v = this.dashPressed
+    this.dashPressed = false
+    return v
   }
 
   consumeMouse() {
