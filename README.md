@@ -1,3 +1,6 @@
+Dưới đây là bản `README.md` hoàn chỉnh cho repository **Tutien**, trình bày rõ ràng, đầy đủ các phần bạn yêu cầu để đưa thẳng lên GitHub:
+
+```markdown
 # Tu Tiên 3D (Tutien)
 
 Tựa game nhập vai sinh tồn tu tiên thế giới mở 3D xây dựng bằng **Three.js** và **Vite**, tập trung vào trải nghiệm khám phá địa hình tự nhiên, tu luyện cảnh giới, chế tạo đan dược/pháp khí, chiến đấu ngự kiếm và lưu trữ tiến trình trực tiếp trên trình duyệt.
@@ -39,3 +42,55 @@ Tựa game nhập vai sinh tồn tu tiên thế giới mở 3D xây dựng bằn
 ### 1. Cài đặt thư viện
 ```bash
 npm install
+
+```
+
+### 2. Chạy môi trường phát triển (Dev)
+
+```bash
+npm run dev
+
+```
+
+### 3. Xem trên điện thoại cùng mạng Wi-Fi (tùy chọn)
+
+```bash
+npx vite --host
+
+```
+
+Sau đó mở địa chỉ `http://<IPv4-của-máy-tính>:5173/` trên trình duyệt điện thoại khi kết nối chung mạng Wi-Fi với máy tính.
+
+### 4. Đóng gói bản build sản phẩm (Production)
+
+```bash
+npm run build
+
+```
+
+Để xem thử bản đã build xong:
+
+```bash
+npm run preview
+
+```
+
+## Cấu trúc thư mục chính
+
+```text
+src/
+├── camera/      # Camera góc nhìn thứ ba
+├── character/   # Mô hình nhân vật, trang phục & hoạt ảnh
+├── game/        # Vòng lặp game chính & lưu/tải tiến trình
+├── input/       # Xử lý bàn phím, chuột & hành động
+├── player/      # Cảnh giới, túi đồ, trang phục & luyện đan/rèn
+├── ui/          # Giao diện HUD, túi đồ, chế tạo & thanh Boss
+└── world/       # Địa hình, ánh sáng, tài nguyên, linh thú, linh mạch, kiến trúc & Boss
+
+```
+
+```
+
+Bạn chỉ cần tạo file `README.md` ở thư mục gốc của repo `TuanAnh2502/Tutien`, dán nội dung này vào và commit lên GitHub là xong. Nếu bạn muốn thêm ảnh chụp màn hình (screenshot) hoặc chỉnh lại tên phím/tính năng nào cho khớp 100% với bản mới nhất của bạn thì cứ báo mình nhé!
+
+```
